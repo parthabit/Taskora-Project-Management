@@ -1,0 +1,6 @@
+# Optional: proxy API calls through Netlify so the session cookie stays first-party
+# (recommended; see README). Replace the host, uncomment, and set VITE_API_URL=/api
+# /api/*  https://YOUR-API.onrender.com/api/:splat  200
+
+# Single-page app fallback for React Router
+/*  /index.html  200
