@@ -12,8 +12,13 @@ import { dueLabel, formatDate, isOverdue, todayStr } from '../utils/date.js';
 import { plural } from '../utils/format.js';
 
 const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const hour = new Date().getHours();
+
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  if (hour >= 17 && hour < 21) return 'Good evening';
+
+  return 'Good night';
 };
 
 function Stat({ icon: Icon, label, value, tone, to }) {
