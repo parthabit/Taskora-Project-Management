@@ -16,8 +16,6 @@ Taskora is a full-stack project management app: workspaces, projects, tasks, ass
 | **Dark theme** | **Mobile** |
 | ![Dark](docs/screenshots/dashboard-dark.png) | <img src="docs/screenshots/mobile.png" width="240" /> |
 
-- **Live demo:** _add your Netlify URL here after deploying_
-- **GitHub:** _add your repository URL here_
 
 ---
 
