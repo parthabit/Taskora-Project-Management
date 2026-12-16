@@ -3,6 +3,11 @@ import { connectDB } from './config/db.js';
 import app from './app.js';
 
 async function start() {
+  console.log('SMTP environment variable presence:', {
+    SMTP_USER: Boolean(env.smtp.user.trim()),
+    SMTP_PASS: Boolean(env.smtp.pass.trim()),
+    SMTP_FROM: Boolean(env.smtp.from.trim()),
+  });
   await connectDB();
   const server = app.listen(env.port, () => {
     console.log(`Taskora API listening on port ${env.port} (${env.nodeEnv})`);

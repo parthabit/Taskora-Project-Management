@@ -3,7 +3,7 @@ import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export function passwordResetEmailConfigured() {
-  return Boolean(env.smtp.user && env.smtp.pass && env.smtp.from);
+  return Boolean(env.smtp.user.trim() && env.smtp.pass.trim() && env.smtp.from.trim());
 }
 
 export async function sendPasswordResetEmail({ to, resetUrl }) {
