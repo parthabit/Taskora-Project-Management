@@ -193,3 +193,108 @@ Plan Smarter. Work Better. Achieve More.
     throw new ApiError(503, 'We could not send the password reset email. Please try again later.');
   }
 }
+
+
+export function welcomeEmailConfigured() {
+  return Boolean(env.brevoApiKey && env.emailFrom);
+}
+
+export async function sendWelcomeEmail({ to, name = '' }) {
+  if (!welcomeEmailConfigured()) {
+    throw new ApiError(503, 'Welcome email is not configured.');
+  }
+
+  const safeName = typeof name === 'string' ? name.trim().replace(/[\\r\\n\\t]+/g, ' ') : '';
+  const greeting = safeName ? `Hello ${safeName},` : 'Hello';
+  const logoUrlHtml = escapeHtml(new URL('/taskora-mark.png', env.clientUrls[0]).href);
+  const htmlContent = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Welcome to Taskora</title></head>
+<body style="margin:0;padding:0;background-color:#F3F1FF;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Your workspace is ready. Welcome to Taskora!</div>
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#F3F1FF" style="width:100%;background-color:#F3F1FF;">
+    <tr><td align="center" style="padding:36px 14px;">
+      <table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border-radius:18px;overflow:hidden;">
+        <tr><td bgcolor="#171D43" style="padding:18px 24px 20px;background-color:#171D43;">
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
+            <tr><td align="center"><table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0"><tr>
+              <td width="40" height="40" valign="middle" style="width:40px;height:40px;padding:0 11px 0 0;"><img src="${logoUrlHtml}" width="40" height="40" alt="Taskora logo" style="display:block;width:40px;height:40px;border:0;"></td>
+              <td valign="middle" style="color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:bold;">Taskora</td>
+            </tr></table></td></tr>
+            <tr><td align="center" style="padding-top:8px;color:#D9DCEF;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:19px;">Plan Smarter. Work Better. <span style="color:#B9A8FF;font-weight:bold;">Achieve More.</span></td></tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:36px 32px 32px;">
+          <p style="margin:0 0 10px;color:#7047F5;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase;">Welcome aboard</p>
+          <h1 style="margin:0 0 22px;color:#171D43;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:36px;">Welcome to Taskora!</h1>
+          <p style="margin:0 0 16px;color:#333B52;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">${escapeHtml(greeting)}</p>
+          <p style="margin:0 0 16px;color:#333B52;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:25px;">Your account has been created successfully, and your personal workspace is ready.</p>
+          <p style="margin:0 0 26px;color:#333B52;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:25px;">You can now organize projects, manage tasks, and keep your work moving in one place.</p>
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:0 0 24px;"><tr><td align="center" bgcolor="#7047F5" style="border-radius:9px;background-color:#7047F5;">
+            <a href="${escapeHtml(env.clientUrls[0])}" style="display:inline-block;padding:14px 24px;border:1px solid #7047F5;border-radius:9px;color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;text-decoration:none;">Open Taskora</a>
+          </td></tr></table>
+          <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:21px;">Thanks for choosing Taskora. We’re glad to have you here!</p>
+        </td></tr>
+        <tr><td align="center" bgcolor="#FFFFFF" style="padding:20px 24px 28px;border-top:1px solid #ECEEF4;">
+          <p style="margin:0 0 5px;color:#171D43;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;">Taskora</p>
+          <p style="margin:0 0 10px;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:13px;">Plan Smarter. Work Better. Achieve More.</p>
+          <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:12px;">&copy; 2026 Taskora. All rights reserved.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+  const textContent = `Taskora
+Plan Smarter. Work Better. Achieve More.
+
+Welcome to Taskora!
+
+${greeting}
+
+Your account has been created successfully, and your personal workspace is ready.
+You can now organize projects, manage tasks, and keep your work moving in one place.
+
+Open Taskora: ${env.clientUrls[0]}
+
+Thanks for choosing Taskora. We’re glad to have you here!`;
+
+  const secrets = [env.brevoApiKey, env.emailFrom, to, name];
+  try {
+    const response = await fetch(BREVO_EMAIL_API_URL, {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        accept: 'application/json',
+        'api-key': env.brevoApiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'Taskora', email: env.emailFrom },
+        to: [{ email: to }],
+        subject: 'Welcome to Taskora!',
+        htmlContent,
+        textContent,
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.json().catch(() => ({}));
+      console.error('Brevo welcome email API returned an error:', {
+        status: response.status,
+        code: redact(errorBody?.code, secrets),
+        message: redact(errorBody?.message, secrets),
+      });
+      throw new ApiError(503, 'We could not send the welcome email.');
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    console.error('Brevo welcome email API request failed:', {
+      name: redact(error?.name, secrets),
+      message: redact(error?.message, secrets),
+      code: redact(error?.code, secrets),
+      causeCode: redact(error?.cause?.code, secrets),
+    });
+    throw new ApiError(503, 'We could not send the welcome email.');
+  }
+}
