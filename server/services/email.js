@@ -204,7 +204,7 @@ export async function sendWelcomeEmail({ to, name = '' }) {
     throw new ApiError(503, 'Welcome email is not configured.');
   }
 
-  const safeName = typeof name === 'string' ? name.trim().replace(/[\\r\\n\\t]+/g, ' ') : '';
+  const safeName = typeof name === 'string' ? name.trim().replace(/[\r\n\t]+/g, ' ') : '';
   const greeting = safeName ? `Hello ${safeName},` : 'Hello';
   const logoUrlHtml = escapeHtml(new URL('/taskora-mark.png', env.clientUrls[0]).href);
   const htmlContent = `<!doctype html>
