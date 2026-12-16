@@ -3,10 +3,9 @@ import { connectDB } from './config/db.js';
 import app from './app.js';
 
 async function start() {
-  console.log('SMTP environment variable presence:', {
-    SMTP_USER: Boolean(env.smtp.user.trim()),
-    SMTP_PASS: Boolean(env.smtp.pass.trim()),
-    SMTP_FROM: Boolean(env.smtp.from.trim()),
+  console.log('Brevo API email configuration presence:', {
+    BREVO_API_KEY: Boolean(env.brevoApiKey),
+    SMTP_FROM: Boolean(env.emailFrom),
   });
   await connectDB();
   const server = app.listen(env.port, () => {
