@@ -6,6 +6,8 @@ const clean = (obj) => Object.fromEntries(Object.entries(obj || {}).filter(([, v
 export const authService = {
   async register(body) { const r = await unwrap(api.post('/auth/register', body)); setCsrfToken(r.data.csrfToken); return r.data; },
   async login(body) { const r = await unwrap(api.post('/auth/login', body)); setCsrfToken(r.data.csrfToken); return r.data; },
+  forgotPassword: (body) => unwrap(api.post('/auth/forgot-password', body)).then((r) => r.data),
+  resetPassword: (body) => unwrap(api.post('/auth/reset-password', body)).then((r) => r.data),
   async me() { const r = await unwrap(api.get('/auth/me')); setCsrfToken(r.data.csrfToken); return r.data; },
   async logout() { await api.post('/auth/logout'); setCsrfToken(''); },
   updateProfile: (body) => unwrap(api.patch('/auth/profile', body)).then((r) => r.data),

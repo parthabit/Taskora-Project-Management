@@ -1,6 +1,7 @@
 import './setup.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import app from '../app.js';
 import { connectDB, disconnectDB } from '../config/db.js';
@@ -96,6 +97,42 @@ test('login / me / logout / invalid session', async () => {
   r = await bad.get('/api/auth/me');
   assert.equal(r.status, 401);
   assert.equal((await new Client().get('/api/projects')).status, 401);
+});
+
+test('password reset: validates confirmation, resets once, and invalidates existing sessions', async () => {
+  const c = await signup('Reset User', 'reset@example.com');
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  const resetTokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
+  await mongoose.connection.db.collection('users').updateOne(
+    { email: 'reset@example.com' },
+    { $set: { passwordResetTokenHash: resetTokenHash, passwordResetExpires: new Date(Date.now() + 60_000) } }
+  );
+
+  let r = await c.post('/api/auth/reset-password', {
+    token: resetToken,
+    password: 'NewPassw0rd',
+    confirmPassword: 'DifferentPass1',
+  });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.errors.confirmPassword, 'Passwords do not match.');
+
+  r = await c.post('/api/auth/reset-password', {
+    token: resetToken,
+    password: 'NewPassw0rd',
+    confirmPassword: 'NewPassw0rd',
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal((await c.get('/api/auth/me')).status, 401, 'reset invalidates the existing session');
+
+  const nextSession = new Client();
+  assert.equal((await nextSession.post('/api/auth/login', { email: 'reset@example.com', password: pw })).status, 401);
+  assert.equal((await nextSession.post('/api/auth/login', { email: 'reset@example.com', password: 'NewPassw0rd' })).status, 200);
+  r = await nextSession.post('/api/auth/reset-password', {
+    token: resetToken,
+    password: 'OtherPassw0rd',
+    confirmPassword: 'OtherPassw0rd',
+  });
+  assert.equal(r.status, 400, 'a reset token cannot be reused');
 });
 
 test('CSRF: state-changing requests need the token', async () => {

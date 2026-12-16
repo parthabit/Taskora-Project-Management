@@ -22,7 +22,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-const PUBLIC_PATHS = ['/auth/login', '/auth/register', '/auth/me'];
+const PUBLIC_PATHS = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password', '/auth/me'];
 api.interceptors.response.use(
   (res) => res,
   (err) => {

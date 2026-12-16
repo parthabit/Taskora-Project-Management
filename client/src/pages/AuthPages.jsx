@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage, getFieldErrors } from '../services/api.js';
+import { authService } from '../services/index.js';
 import { Field, Logo } from '../components/ui.jsx';
 
 function Showcase() {
@@ -87,6 +88,7 @@ export function LoginPage() {
           <Field label="Password" error={errors.password} htmlFor="password">
             <PasswordInput id="password" value={form.password} onChange={set('password')} error={errors.password} autoComplete="current-password" />
           </Field>
+          <p className="small" style={{ textAlign: 'right', marginTop: '-10px' }}><Link to="/forgot-password">Forgot password?</Link></p>
           <button className="btn btn-primary btn-block" style={{ height: 44 }} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           <p className="muted small" style={{ textAlign: 'center' }}>New to Taskora? <Link to="/register">Create an account</Link></p>
         </form>
@@ -98,7 +100,7 @@ export function LoginPage() {
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -116,10 +118,12 @@ export function RegisterPage() {
     if (form.name.trim().length < 2) next.name = 'Enter your name (at least 2 characters).';
     if (!emailOk(form.email.trim())) next.email = 'Enter a valid email address.';
     if (!rules.every(([, ok]) => ok)) next.password = 'Choose a password that meets all three rules.';
+    if (!form.confirmPassword) next.confirmPassword = 'Re-enter your password.';
+    else if (form.password !== form.confirmPassword) next.confirmPassword = 'Passwords do not match.';
     if (Object.keys(next).length) return setErrors(next);
     setBusy(true); setFormError('');
     try {
-      await register(form);
+      await register({ name: form.name, email: form.email, password: form.password });
       navigate('/', { replace: true });
     } catch (err) {
       setErrors(getFieldErrors(err)); setFormError(getErrorMessage(err)); setBusy(false);
@@ -144,11 +148,145 @@ export function RegisterPage() {
           <Field label="Password" error={errors.password} htmlFor="password">
             <PasswordInput id="password" value={form.password} onChange={set('password')} error={errors.password} autoComplete="new-password" />
           </Field>
+          <Field label="Re-enter password" error={errors.confirmPassword} htmlFor="confirmPassword">
+            <PasswordInput id="confirmPassword" value={form.confirmPassword} onChange={set('confirmPassword')} error={errors.confirmPassword} autoComplete="new-password" />
+          </Field>
           <ul className="rules">
             {rules.map(([t, ok]) => <li key={t} className={ok ? 'ok' : ''}><Check size={13} /> {t}</li>)}
           </ul>
           <button className="btn btn-primary btn-block" style={{ height: 44 }} disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
           <p className="muted small" style={{ textAlign: 'center' }}>Already have an account? <Link to="/login">Sign in</Link></p>
+        </form>
+      </main>
+    </div>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!emailOk(email.trim())) {
+      setFieldError('Enter a valid email address.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setFieldError('');
+    try {
+      await authService.forgotPassword({ email });
+      setSent(true);
+    } catch (err) {
+      setFieldError(getFieldErrors(err).email || '');
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth">
+      <Showcase />
+      <main className="auth-main">
+        <form className="auth-form" onSubmit={submit} noValidate>
+          <div className="auth-logo-mobile"><Logo /><span className="brand-name">Taskora</span></div>
+          <h1>Forgot password?</h1>
+          <p className="muted">Enter your email and we’ll send a link to reset your password.</p>
+          {error && <div className="alert alert-error" role="alert">{error}</div>}
+          {sent ? (
+            <div className="alert alert-info" role="status">If an account exists for that email, a password reset link has been sent.</div>
+          ) : (
+            <>
+              <Field label="Email" error={fieldError} htmlFor="reset-email">
+                <input id="reset-email" className={`input ${fieldError ? 'has-error' : ''}`} type="email" value={email} onChange={(e) => { setEmail(e.target.value); setFieldError(''); }} autoComplete="email" placeholder="you@company.com" autoFocus />
+              </Field>
+              <button className="btn btn-primary btn-block" style={{ height: 44 }} disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
+            </>
+          )}
+          <p className="muted small" style={{ textAlign: 'center' }}><Link to="/login">Back to sign in</Link></p>
+        </form>
+      </main>
+    </div>
+  );
+}
+
+export function ResetPasswordPage() {
+  const navigate = useNavigate();
+  const token = new URLSearchParams(window.location.search).get('token') || '';
+  const [form, setForm] = useState({ password: '', confirmPassword: '' });
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const set = (key) => (e) => {
+    setForm((current) => ({ ...current, [key]: e.target.value }));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+  };
+
+  const rules = [
+    ['At least 8 characters', form.password.length >= 8],
+    ['Includes a letter', /[A-Za-z]/.test(form.password)],
+    ['Includes a number', /\d/.test(form.password)],
+  ];
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const next = {};
+    if (!token) next.token = 'This reset link is invalid or has expired.';
+    if (!rules.every(([, ok]) => ok)) next.password = 'Choose a password that meets all three rules.';
+    if (!form.confirmPassword) next.confirmPassword = 'Re-enter your password.';
+    else if (form.password !== form.confirmPassword) next.confirmPassword = 'Passwords do not match.';
+    if (Object.keys(next).length) return setErrors(next);
+    setBusy(true);
+    setFormError('');
+    try {
+      await authService.resetPassword({ token, ...form });
+      setDone(true);
+    } catch (err) {
+      setErrors(getFieldErrors(err));
+      setFormError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth">
+      <Showcase />
+      <main className="auth-main">
+        <form className="auth-form" onSubmit={submit} noValidate>
+          <div className="auth-logo-mobile"><Logo /><span className="brand-name">Taskora</span></div>
+          <h1>Reset your password</h1>
+          <p className="muted">Choose a new password for your Taskora account.</p>
+          {formError && <div className="alert alert-error" role="alert">{formError}</div>}
+          {errors.token && <div className="alert alert-error" role="alert">{errors.token}</div>}
+          {done ? (
+            <>
+              <div className="alert alert-info" role="status">Your password has been reset. Sign in with your new password.</div>
+              <button type="button" className="btn btn-primary btn-block" onClick={() => navigate('/login', { replace: true })}>Go to sign in</button>
+            </>
+          ) : token ? (
+            <>
+              <Field label="New password" error={errors.password} htmlFor="new-password">
+                <PasswordInput id="new-password" value={form.password} onChange={set('password')} error={errors.password} autoComplete="new-password" />
+              </Field>
+              <ul className="rules">
+                {rules.map(([text, ok]) => <li key={text} className={ok ? 'ok' : ''}><Check size={13} /> {text}</li>)}
+              </ul>
+              <Field label="Re-enter new password" error={errors.confirmPassword} htmlFor="confirm-new-password">
+                <PasswordInput id="confirm-new-password" value={form.confirmPassword} onChange={set('confirmPassword')} error={errors.confirmPassword} autoComplete="new-password" />
+              </Field>
+              <button className="btn btn-primary btn-block" style={{ height: 44 }} disabled={busy}>{busy ? 'Updating…' : 'Reset password'}</button>
+            </>
+          ) : (
+            <p className="muted">This reset link is missing or invalid. <Link to="/forgot-password">Request another link</Link>.</p>
+          )}
+          {!done && <p className="muted small" style={{ textAlign: 'center' }}><Link to="/login">Back to sign in</Link></p>}
         </form>
       </main>
     </div>

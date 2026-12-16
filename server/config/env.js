@@ -35,6 +35,13 @@ export const env = {
     .split(',')
     .map((u) => u.trim().replace(/\/$/, ''))
     .filter(Boolean),
+  smtp: {
+    host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
+    port: Number(process.env.SMTP_PORT) || 587,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || '',
+  },
   trustProxy: Number(process.env.TRUST_PROXY) || 1,
   cookie: {
     name: 'taskora_token',

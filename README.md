@@ -21,7 +21,7 @@ Taskora is a full-stack project management app: workspaces, projects, tasks, ass
 
 ## Features
 
-- **Accounts** – register, sign in, sign out, persistent sessions, profile, change password (signs out other devices).
+- **Accounts** – register, sign in, sign out, password reset by email, persistent sessions, profile, change password (signs out other devices).
 - **Workspaces** – every account gets a personal workspace; create more, add registered users by email, switch workspaces from the sidebar.
 - **Projects** – create / view / edit / delete, status, priority, start date and deadline, search, filter, sort, pagination. Progress is **calculated from tasks** (completed ÷ total), never typed in.
 - **Tasks** – full CRUD, assignee, due date, priority, status, labels, subtasks; search, filter by project / status / priority / assignee, sort by deadline or creation date, "overdue only", clear-all-filters, overdue indicators.
@@ -151,6 +151,11 @@ Creates a sample workspace with three accounts (`demo@taskora.app`, `maya@taskor
 | `NODE_ENV` | `development` or `production` |
 | `COOKIE_SAMESITE` | *(optional)* `lax` / `strict` / `none`. Default: `lax` in development, `none` in production |
 | `TRUST_PROXY` | *(optional)* number of proxies in front of the API. Default 1; use 2 with the Netlify proxy |
+| `SMTP_HOST` / `SMTP_PORT` | Brevo SMTP relay host and port (`smtp-relay.brevo.com`, `587` by default) |
+| `SMTP_USER` / `SMTP_PASS` | Brevo SMTP login and SMTP key |
+| `SMTP_FROM` | Verified sender address, optionally formatted as `Taskora <no-reply@example.com>` |
+
+Password recovery requires the Brevo SMTP values above. In Brevo, create an SMTP key and verify the sender address used for `SMTP_FROM`; reset links expire after one hour and can only be used once.
 
 **client/.env** – only one value, and it is public by design:
 

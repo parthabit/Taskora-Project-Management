@@ -32,6 +32,24 @@ export const registerLimiter = rateLimit({
   handler: handler('Too many accounts created from this network. Try again later.'),
 });
 
+export const passwordResetRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip,
+  handler: handler('Too many password reset requests. Try again in 15 minutes.'),
+});
+
+export const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip,
+  handler: handler('Too many password reset attempts. Try again in 15 minutes.'),
+});
+
 // Chat: at most 40 messages a minute per person, so a script or a stuck key can't flood a channel.
 export const messageLimiter = rateLimit({
   windowMs: 60 * 1000,

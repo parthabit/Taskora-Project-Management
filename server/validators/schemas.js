@@ -61,6 +61,19 @@ export const loginBody = z
   .object({ email: emailField, password: z.string({ required_error: 'Password is required.' }).min(1, 'Password is required.').max(200) })
   .strict();
 
+export const forgotPasswordBody = z.object({ email: emailField }).strict();
+export const resetPasswordBody = z
+  .object({
+    token: z.string().regex(/^[a-f\d]{64}$/i, 'This reset link is invalid or has expired.'),
+    password: passwordField,
+    confirmPassword: passwordField,
+  })
+  .strict()
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  });
+
 export const profileBody = z
   .object({
     name: text(2, 60, 'Name').optional(),

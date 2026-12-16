@@ -7,7 +7,7 @@ import { RealtimeProvider } from './context/RealtimeContext.jsx';
 import { BugEditorProvider } from './components/BugForm.jsx';
 import Bugs from './pages/Bugs.jsx';
 import Messages from './pages/Messages.jsx';
-import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
+import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Projects from './pages/Projects.jsx';
 import ProjectDetail from './pages/ProjectDetail.jsx';
@@ -24,6 +24,8 @@ export default function App() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route element={<WorkspaceProvider><RealtimeProvider><TaskEditorProvider><BugEditorProvider><AppShell /></BugEditorProvider></TaskEditorProvider></RealtimeProvider></WorkspaceProvider>}>
