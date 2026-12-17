@@ -55,6 +55,8 @@ test('project invitation includes project, role and expiry notice', async () => 
   assert.match(payload.htmlContent, /Website Relaunch/);
   assert.match(payload.htmlContent, /Admin/);
   assert.match(payload.htmlContent, /View Project/);
+  assert.match(payload.textContent, /Project: Website Relaunch/);
+  assert.match(payload.textContent, /You have been invited to join the project: Website Relaunch/);
   assert.match(payload.textContent, /expires in 7 days/);
 });
 
@@ -78,10 +80,16 @@ test('bug notification includes bug details and view link', async () => {
   } finally {
     restore();
   }
-  assert.equal(payload.subject, 'BUG-7: Checkout fails');
+  assert.equal(payload.subject, 'BUG-7: Checkout fails — Store');
   assert.match(payload.htmlContent, /Critical/);
+  assert.match(payload.htmlContent, /BUG-7/);
+  assert.match(payload.htmlContent, /Store/);
+  assert.match(payload.htmlContent, /Bob/);
   assert.match(payload.htmlContent, /Payment submission returns an error/);
   assert.match(payload.htmlContent, /View Bug/);
+  assert.match(payload.textContent, /Project: Store/);
+  assert.match(payload.textContent, /Bug ID: BUG-7/);
+  assert.match(payload.textContent, /A new bug was reported in your project: Store/);
   assert.match(payload.textContent, /bugs\?bug=abc/);
 });
 
@@ -128,10 +136,14 @@ test('task assignment includes project, priority, due date and CTA', async () =>
   } finally {
     restore();
   }
-  assert.equal(payload.subject, 'Task assigned: Publish release');
+  assert.equal(payload.subject, 'Task assigned: Publish release — Launch');
   assert.match(payload.htmlContent, /Urgent/);
+  assert.match(payload.htmlContent, /Launch/);
+  assert.match(payload.htmlContent, /Alice/);
   assert.match(payload.htmlContent, /2026-12-31/);
   assert.match(payload.htmlContent, /View Task/);
+  assert.match(payload.textContent, /Project: Launch/);
+  assert.match(payload.textContent, /You have been assigned a new task in the project: Launch/);
   assert.match(payload.textContent, /tasks\?task=abc/);
 });
 
