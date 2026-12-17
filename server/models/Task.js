@@ -48,5 +48,6 @@ taskSchema.index({ workspace: 1, status: 1 });
 taskSchema.index({ project: 1, status: 1 });
 taskSchema.index({ workspace: 1, assignee: 1 });
 taskSchema.index({ workspace: 1, dueKey: 1 });
+taskSchema.index({ workspace: 1, status: 1, dueDate: 1 });
 
 export default mongoose.model('Task', taskSchema);

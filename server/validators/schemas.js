@@ -163,6 +163,17 @@ export const projectListQuery = z.object({
   limit: limit(100, 12),
 });
 
+export const projectInvitationBody = z
+  .object({
+    email: emailField,
+    role: z.enum(['admin', 'member']).default('member'),
+  })
+  .strict();
+
+export const invitationTokenParam = z.object({
+  token: z.string().regex(/^[a-f\d]{64}$/i, 'This invitation is invalid or has expired.'),
+});
+
 /* ------------------------------ tasks ------------------------------ */
 const labels = z
   .array(text(1, 24, 'Label'))

@@ -47,9 +47,7 @@ export default function Dashboard() {
   const today = todayStr();
 
   const stats = useFetch(() => dashboardService.stats({ workspace: currentId, today }), [currentId], { enabled: Boolean(currentId) });
-  const deadlines = useFetch(() => dashboardService.deadlines({ workspace: currentId, today, days: 14 }), [currentId], { enabled: Boolean(currentId) });
-  const activity = useFetch(() => dashboardService.activity({ workspace: currentId, limit: 8 }), [currentId], { enabled: Boolean(currentId) });
-  const reloadAll = () => { stats.reload({ silent: true }); deadlines.reload({ silent: true }); activity.reload({ silent: true }); };
+  const reloadAll = () => stats.reload({ silent: true });
 
   if (stats.error) return <ErrorState message={stats.error} onRetry={stats.reload} />;
   const d = stats.data;
@@ -85,8 +83,8 @@ export default function Dashboard() {
     );
   }
 
-  const upcoming = deadlines.data?.upcoming || [];
-  const overdue = deadlines.data?.overdue || [];
+  const upcoming = d.upcomingDeadlines?.upcoming || [];
+  const overdue = d.upcomingDeadlines?.overdue || [];
 
   return (
     <>
@@ -176,7 +174,7 @@ export default function Dashboard() {
         </section>
         <section className="card card-pad">
           <div className="card-head"><h2>Recent activity</h2></div>
-          {activity.data ? <ActivityFeed items={activity.data} compact /> : <Skeleton h={120} />}
+          {d.recentActivity ? <ActivityFeed items={d.recentActivity} compact /> : <Skeleton h={120} />}
         </section>
       </div>
     </>

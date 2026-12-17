@@ -151,11 +151,10 @@ Creates a sample workspace with three accounts (`demo@taskora.app`, `maya@taskor
 | `NODE_ENV` | `development` or `production` |
 | `COOKIE_SAMESITE` | *(optional)* `lax` / `strict` / `none`. Default: `lax` in development, `none` in production |
 | `TRUST_PROXY` | *(optional)* number of proxies in front of the API. Default 1; use 2 with the Netlify proxy |
-| `SMTP_HOST` / `SMTP_PORT` | Brevo SMTP relay host and port (`smtp-relay.brevo.com`, `587` by default) |
-| `SMTP_USER` / `SMTP_PASS` | Brevo SMTP login and SMTP key |
-| `SMTP_FROM` | Verified sender address, optionally formatted as `Taskora <no-reply@example.com>` |
+| `BREVO_API_KEY` | Brevo API key used to send transactional emails over HTTPS |
+| `SMTP_FROM` | Verified sender address for password reset emails |
 
-Password recovery requires the Brevo SMTP values above. In Brevo, create an SMTP key and verify the sender address used for `SMTP_FROM`; reset links expire after one hour and can only be used once.
+Password recovery requires a Brevo API key and the verified sender address `taskora.workspace@gmail.com` in `SMTP_FROM`. Emails are sent through Brevo's transactional email API over HTTPS. Reset links expire after one hour and can only be used once.
 
 **client/.env** – only one value, and it is public by design:
 
@@ -181,6 +180,11 @@ Never put secrets in the client environment; everything prefixed `VITE_` is ship
 2. **Base directory:** `client` · **Build command:** `npm run build` · **Publish directory:** `dist`.
 3. Environment variable `VITE_API_URL` (see below).
 4. `client/public/_redirects` already contains the SPA fallback so React Router deep links work.
+
+### Frontend on Vercel
+Set the project root to `client`, the build command to `npm run build`, and the output directory to `dist`. `client/vercel.json` rewrites direct route requests (including `/reset-password?token=...`) to the SPA entry point so React Router can render them.
+
+On Render, ensure `CLIENT_URL` starts with your Vercel site origin (for example, `https://your-taskora.vercel.app`). The backend uses its first configured URL as the base for password-reset links.
 
 ### Choose how the browser reaches the API
 Sessions use an **HttpOnly cookie**. Netlify and Render are different sites, so there are two options:

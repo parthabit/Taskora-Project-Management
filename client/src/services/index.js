@@ -29,6 +29,8 @@ export const projectService = {
   create: (body) => unwrap(api.post('/projects', body)).then((r) => r.data),
   update: (id, body) => unwrap(api.patch(`/projects/${id}`, body)).then((r) => r.data),
   remove: (id) => unwrap(api.delete(`/projects/${id}`)),
+  invite: (id, body) => unwrap(api.post(`/projects/${id}/invite`, body)).then((r) => r.data),
+  acceptInvitation: (token) => unwrap(api.post(`/projects/invitations/${token}/accept`)).then((r) => r.data),
 };
 
 export const taskService = {

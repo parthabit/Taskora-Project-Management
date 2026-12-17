@@ -6,6 +6,8 @@ import { escapeRegex, paginate, pageMeta } from '../utils/helpers.js';
 import { getProjectAccess, getWorkspaceAccess, resolveWorkspaceIds, assertMember, isManager } from '../services/access.js';
 import { logActivity } from '../services/activity.js';
 import { publish } from '../services/realtime.js';
+import { sendBugNotificationEmail, sendEmailBestEffort } from '../services/email.js';
+import { env } from '../config/env.js';
 
 const LIST_POPULATE = [
   { path: 'project', select: 'name' },
@@ -62,6 +64,28 @@ export const createBug = asyncHandler(async (req, res) => {
   }
   await bug.save();
   await bug.populate(LIST_POPULATE);
+  await project.populate('owner', 'name email');
+
+  const recipients = new Map();
+  if (project.owner?.email && String(project.owner._id) !== String(req.user._id)) {
+    recipients.set(String(project.owner._id), project.owner.email);
+  }
+  if (bug.assignee?.email && String(bug.assignee._id) !== String(req.user._id)) {
+    recipients.set(String(bug.assignee._id), bug.assignee.email);
+  }
+  const bugUrl = new URL(`/bugs?bug=${bug._id}`, env.clientUrls[0]).href;
+  for (const email of recipients.values()) {
+    sendEmailBestEffort('bug notification', sendBugNotificationEmail({
+      to: email,
+      bugNumber: bug.number,
+      bugTitle: bug.title,
+      bugDescription: bug.description,
+      projectName: project.name,
+      severity: bug.severity,
+      reporterName: req.user.name,
+      bugUrl,
+    }));
+  }
 
   await logActivity({ workspace: workspace._id, user: req.user._id, action: `reported bug ${label(bug)}`, entityType: 'bug', project: project._id });
   emit('bug.created', bug, req.user);

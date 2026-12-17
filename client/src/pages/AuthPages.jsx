@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage, getFieldErrors } from '../services/api.js';
-import { authService } from '../services/index.js';
+import { authService, projectService } from '../services/index.js';
 import { Field, Logo } from '../components/ui.jsx';
 
 function Showcase() {
@@ -100,7 +100,11 @@ export function LoginPage() {
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [searchParams] = useSearchParams();
+  const invitationToken = searchParams.get('invitation') || '';
+  const invitedProject = searchParams.get('project') || '';
+  const invitedEmail = searchParams.get('email') || '';
+  const [form, setForm] = useState({ name: '', email: invitedEmail, password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -124,7 +128,16 @@ export function RegisterPage() {
     setBusy(true); setFormError('');
     try {
       await register({ name: form.name, email: form.email, password: form.password });
-      navigate('/', { replace: true });
+      if (invitationToken) {
+        try {
+          const accepted = await projectService.acceptInvitation(invitationToken);
+          navigate(`/projects/${accepted.projectId}`, { replace: true });
+        } catch {
+          navigate(invitedProject ? `/projects/${invitedProject}` : '/', { replace: true });
+        }
+      } else {
+        navigate('/', { replace: true });
+      }
     } catch (err) {
       setErrors(getFieldErrors(err)); setFormError(getErrorMessage(err)); setBusy(false);
     }

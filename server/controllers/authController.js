@@ -8,7 +8,7 @@ import { pickAvatarColor } from '../utils/helpers.js';
 import { issueSession, clearAuthCookie } from '../services/token.js';
 import { logActivity } from '../services/activity.js';
 import { env } from '../config/env.js';
-import { passwordResetEmailConfigured, sendPasswordResetEmail, sendWelcomeEmail } from '../services/email.js';
+import { passwordResetEmailConfigured, sendPasswordResetEmail, sendWelcomeEmail, sendEmailBestEffort } from '../services/email.js';
 
 const BCRYPT_COST = 12;
 // Used to keep login timing similar whether or not the email exists.
@@ -40,12 +40,7 @@ export const register = asyncHandler(async (req, res) => {
   });
   await logActivity({ workspace: workspace._id, user: user._id, action: 'created the workspace', entityType: 'workspace' });
 
-  // Welcome email is best-effort: an email provider outage must not undo registration.
-  try {
-    await sendWelcomeEmail({ to: user.email, name: user.name });
-  } catch {
-    console.warn('Welcome email could not be sent for a newly registered account.');
-  }
+  sendEmailBestEffort('welcome', sendWelcomeEmail({ to: user.email, name: user.name }));
 
   const csrfToken = issueSession(res, user._id);
   res.status(201).json({ success: true, data: { user, csrfToken } });
@@ -77,7 +72,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     const resetUrl = new URL('/reset-password', env.clientUrls[0]);
     resetUrl.searchParams.set('token', token);
     try {
-      await sendPasswordResetEmail({ to: user.email, resetUrl: resetUrl.href });
+      await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl: resetUrl.href });
     } catch (err) {
       user.passwordResetTokenHash = undefined;
       user.passwordResetExpires = undefined;

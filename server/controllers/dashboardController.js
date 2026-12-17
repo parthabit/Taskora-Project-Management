@@ -22,7 +22,7 @@ export const getStats = asyncHandler(async (req, res) => {
   const soonEnd = addDays(today, 7);
   const inWorkspace = { workspace: { $in: workspaceIds } };
 
-  const [taskRows, projectRows, dueSoon, overdue, myTasks, recentProjects, activeProjects] = await Promise.all([
+  const [taskRows, projectRows, dueSoon, overdue, myTasks, recentProjects, activeProjects, upcomingDeadlines, recentActivity] = await Promise.all([
     Task.aggregate([{ $match: inWorkspace }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
     Project.aggregate([{ $match: inWorkspace }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
     Task.countDocuments({ ...inWorkspace, status: { $ne: 'Completed' }, dueDate: { $gte: today, $lte: soonEnd } }),
@@ -36,6 +36,21 @@ export const getStats = asyncHandler(async (req, res) => {
       .sort({ updatedAt: -1 })
       .limit(8)
       .select('name status'),
+    Promise.all([
+      Task.find({ ...inWorkspace, status: { $ne: 'Completed' }, dueDate: { $gte: today, $lte: addDays(today, 14) } })
+        .sort({ dueDate: 1 })
+        .limit(20)
+        .populate(TASK_POPULATE),
+      Task.find({ ...inWorkspace, status: { $ne: 'Completed' }, dueDate: { $lt: today } })
+        .sort({ dueDate: 1 })
+        .limit(10)
+        .populate(TASK_POPULATE),
+    ]),
+    Activity.find({ workspace: { $in: workspaceIds } })
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .populate('user', 'name avatarColor')
+      .populate('project', 'name'),
   ]);
 
   const tasksByStatus = zeroed(TASK_STATUSES);
@@ -71,6 +86,8 @@ export const getStats = asyncHandler(async (req, res) => {
       myTasks,
       recentProjects: recentProjects.map((p) => ({ ...p.toJSON(), progress: progress.get(String(p._id)) })),
       projectProgress: activeProjects.map((p) => ({ _id: p._id, name: p.name, percent: progress.get(String(p._id)).percent })),
+      upcomingDeadlines: { upcoming: upcomingDeadlines[0], overdue: upcomingDeadlines[1] },
+      recentActivity,
     },
   });
 });

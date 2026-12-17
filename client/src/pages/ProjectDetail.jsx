@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Pencil, Plus, Trash2, ListChecks } from 'lucide-react';
 import { useFetch } from '../hooks/useFetch.js';
@@ -16,7 +16,7 @@ import TaskTable from '../components/TaskTable.jsx';
 import TaskFilters, { EMPTY_FILTERS } from '../components/TaskFilters.jsx';
 import ActivityFeed from '../components/ActivityFeed.jsx';
 import { ProgressRing } from '../components/Charts.jsx';
-import { Avatar, ConfirmDialog, EmptyState, ErrorState, PageLoader, PriorityBadge, ProgressBar, StatusBadge } from '../components/ui.jsx';
+import { Avatar, ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageLoader, PriorityBadge, ProgressBar, StatusBadge } from '../components/ui.jsx';
 import { formatDate, todayStr } from '../utils/date.js';
 
 const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['board', 'Board'], ['activity', 'Activity']];
@@ -33,6 +33,12 @@ export default function ProjectDetail() {
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('member');
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteError, setInviteError] = useState('');
+  const acceptedInvitation = useRef(false);
   const [filters, setFilters] = useState({ ...EMPTY_FILTERS, sort: 'dueDate' });
   const search = useDebounce(filters.search);
 
@@ -44,6 +50,21 @@ export default function ProjectDetail() {
   const taskList = tasks.data?.data || [];
   const setTaskList = (updater) => tasks.setData((d) => ({ ...d, data: typeof updater === 'function' ? updater(d.data) : updater }));
   const move = useMoveTask(taskList, setTaskList, () => { project.reload({ silent: true }); activity.reload({ silent: true }); });
+
+  useEffect(() => {
+    const token = params.get('invitation');
+    if (!token || acceptedInvitation.current) return;
+    acceptedInvitation.current = true;
+    projectService.acceptInvitation(token)
+      .then(() => {
+        toast.success('Project invitation accepted.');
+        const next = new URLSearchParams(params);
+        next.delete('invitation');
+        setParams(next, { replace: true });
+        reloadAll();
+      })
+      .catch((err) => toast.error(getErrorMessage(err)));
+  }, [params, reloadAll, setParams, toast]);
 
   const filtered = useMemo(() => {
     const today = todayStr();
@@ -87,6 +108,21 @@ export default function ProjectDetail() {
     catch (err) { toast.error(getErrorMessage(err)); setDeleting(false); setConfirmDelete(false); }
   };
   const addTask = (extra = {}) => openTask({ project: id, onSaved: reloadAll, ...extra });
+  const submitInvite = async (e) => {
+    e.preventDefault();
+    setInviteError('');
+    setInviteBusy(true);
+    try {
+      await projectService.invite(id, { email: inviteEmail.trim(), role: inviteRole });
+      toast.success('Project invitation sent.');
+      setInviteEmail('');
+      setInviting(false);
+    } catch (err) {
+      setInviteError(getErrorMessage(err));
+    } finally {
+      setInviteBusy(false);
+    }
+  };
 
   return (
     <>
@@ -102,6 +138,7 @@ export default function ProjectDetail() {
         <div className="row">
           <button className="btn btn-primary" onClick={() => addTask()}><Plus size={16} /> Add task</button>
           {p.canManage && <>
+            <button className="btn" onClick={() => { setInviteError(''); setInviting(true); }}>Invite</button>
             <button className="btn" onClick={() => setEditing(true)}><Pencil size={15} /> Edit</button>
             <button className="btn btn-ghost" style={{ color: 'var(--danger)' }} onClick={() => setConfirmDelete(true)} aria-label="Delete project"><Trash2 size={16} /></button>
           </>}
@@ -170,6 +207,30 @@ export default function ProjectDetail() {
 
       {tab === 'activity' && <section className="card card-pad"><ActivityFeed items={activity.data} /></section>}
 
+      {inviting && (
+        <Modal title="Invite to project" onClose={() => setInviting(false)}
+          footer={
+            <div className="modal-foot" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="btn" onClick={() => setInviting(false)}>Cancel</button>
+              <button type="submit" form="project-invite-form" className="btn btn-primary" disabled={inviteBusy || !inviteEmail.trim()}>{inviteBusy ? 'Sending…' : 'Send invitation'}</button>
+            </div>
+          }>
+          <form id="project-invite-form" className="modal-body" onSubmit={submitInvite} noValidate>
+            {inviteError && <div className="alert alert-error" role="alert" style={{ marginBottom: 14 }}>{inviteError}</div>}
+            <div className="form-grid">
+              <Field label="Email" className="full" htmlFor="invite-email">
+                <input id="invite-email" type="email" className="input" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="teammate@company.com" autoFocus />
+              </Field>
+              <Field label="Workspace role" className="full" htmlFor="invite-role">
+                <select id="invite-role" className="select" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
+                  <option value="member">Member</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </Field>
+            </div>
+          </form>
+        </Modal>
+      )}
       {editing && <ProjectForm project={p} onClose={() => setEditing(false)} onSaved={reloadAll} />}
       {confirmDelete && (
         <ConfirmDialog title="Delete this project?" busy={deleting} onConfirm={del} onCancel={() => setConfirmDelete(false)}

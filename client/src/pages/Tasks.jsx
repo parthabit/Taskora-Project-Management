@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ListChecks, Plus } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
@@ -15,7 +15,8 @@ import { todayStr } from '../utils/date.js';
 export default function Tasks() {
   const { currentId, members } = useWorkspace();
   const { openTask } = useTaskEditor();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const openedTaskId = useRef('');
   const [filters, setFilters] = useState({
     ...EMPTY_FILTERS, project: params.get('project') || '', status: params.get('status') || '',
     assignee: params.get('assignee') || '', overdue: params.get('overdue') === '1',
@@ -36,6 +37,20 @@ export default function Tasks() {
   const tasks = data?.data || [];
   const move = useMoveTask(tasks, (list) => setData((d) => ({ ...d, data: list })), () => reload({ silent: true }));
   const filtered = filters.search || filters.project || filters.status || filters.priority || filters.assignee || filters.overdue;
+
+  useEffect(() => {
+    const taskId = params.get('task');
+    if (!taskId || openedTaskId.current === taskId) return;
+    openedTaskId.current = taskId;
+    taskService.get(taskId)
+      .then((task) => {
+        openTask({ task, onSaved: () => reload({ silent: true }) });
+        const next = new URLSearchParams(params);
+        next.delete('task');
+        setParams(next, { replace: true });
+      })
+      .catch(() => {});
+  }, [params, openTask, reload, setParams]);
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute, GuestRoute } from './components/ProtectedRoute.jsx';
 import AppShell from './components/AppShell.jsx';
@@ -5,21 +6,31 @@ import { TaskEditorProvider } from './components/TaskEditor.jsx';
 import { WorkspaceProvider } from './context/WorkspaceContext.jsx';
 import { RealtimeProvider } from './context/RealtimeContext.jsx';
 import { BugEditorProvider } from './components/BugForm.jsx';
-import Bugs from './pages/Bugs.jsx';
-import Messages from './pages/Messages.jsx';
-import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import Projects from './pages/Projects.jsx';
-import ProjectDetail from './pages/ProjectDetail.jsx';
-import Tasks from './pages/Tasks.jsx';
-import Board from './pages/Board.jsx';
-import Calendar from './pages/Calendar.jsx';
-import Team from './pages/Team.jsx';
-import Settings from './pages/Settings.jsx';
-import NotFound from './pages/NotFound.jsx';
+import { PageLoader } from './components/ui.jsx';
+
+const Bugs = lazy(() => import('./pages/Bugs.jsx'));
+const Messages = lazy(() => import('./pages/Messages.jsx'));
+const ForgotPasswordPage = lazy(() => import('./pages/AuthPages.jsx').then((m) => ({ default: m.ForgotPasswordPage })));
+const LoginPage = lazy(() => import('./pages/AuthPages.jsx').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/AuthPages.jsx').then((m) => ({ default: m.RegisterPage })));
+const ResetPasswordPage = lazy(() => import('./pages/AuthPages.jsx').then((m) => ({ default: m.ResetPasswordPage })));
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Projects = lazy(() => import('./pages/Projects.jsx'));
+const ProjectDetail = lazy(() => import('./pages/ProjectDetail.jsx'));
+const Tasks = lazy(() => import('./pages/Tasks.jsx'));
+const Board = lazy(() => import('./pages/Board.jsx'));
+const Calendar = lazy(() => import('./pages/Calendar.jsx'));
+const Team = lazy(() => import('./pages/Team.jsx'));
+const Settings = lazy(() => import('./pages/Settings.jsx'));
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+
+function RouteLoader() {
+  return <PageLoader />;
+}
 
 export default function App() {
   return (
+    <Suspense fallback={<RouteLoader />}>
     <Routes>
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
@@ -44,5 +55,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

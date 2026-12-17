@@ -4,6 +4,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { escapeRegex, paginate, pageMeta, todayUTC, toDateOnly } from '../utils/helpers.js';
 import { getProjectAccess, getTaskAccess, resolveWorkspaceIds, assertMember, isManager } from '../services/access.js';
 import { logActivity } from '../services/activity.js';
+import { sendTaskAssignmentEmail, sendEmailBestEffort } from '../services/email.js';
+import { env } from '../config/env.js';
 
 const POPULATE = [
   { path: 'project', select: 'name status' },
@@ -39,6 +41,18 @@ export const createTask = asyncHandler(async (req, res) => {
     task: task._id,
   });
   await task.populate(POPULATE);
+  if (task.assignee?._id && task.assignee._id.toString() !== req.user._id.toString()) {
+    sendEmailBestEffort('task assignment', sendTaskAssignmentEmail({
+      to: task.assignee.email,
+      taskTitle: task.title,
+      taskDescription: task.description,
+      projectName: task.project?.name || '',
+      assignerName: req.user.name,
+      priority: task.priority,
+      dueDate: task.dueDate ? task.dueDate.toISOString().slice(0, 10) : '',
+      taskUrl: new URL(`/tasks?task=${task._id}&project=${task.project?._id || ''}`, env.clientUrls[0]).href,
+    }));
+  }
   res.status(201).json({ success: true, data: task });
 });
 
@@ -98,6 +112,19 @@ export const updateTask = asyncHandler(async (req, res) => {
   task.set(changes);
   await task.save();
   await task.populate(POPULATE);
+  const nextAssignee = task.assignee ? String(task.assignee._id) : null;
+  if (changes.assignee !== undefined && nextAssignee !== prevAssignee && task.assignee && nextAssignee !== String(req.user._id)) {
+    sendEmailBestEffort('task reassignment', sendTaskAssignmentEmail({
+      to: task.assignee.email,
+      taskTitle: task.title,
+      taskDescription: task.description,
+      projectName: task.project?.name || '',
+      assignerName: req.user.name,
+      priority: task.priority,
+      dueDate: task.dueDate ? task.dueDate.toISOString().slice(0, 10) : '',
+      taskUrl: new URL(`/tasks?task=${task._id}&project=${task.project?._id || ''}`, env.clientUrls[0]).href,
+    }));
+  }
 
   let action = `updated task "${task.title}"`;
   if (changes.status && changes.status !== prevStatus) {
