@@ -12,7 +12,7 @@ import { env } from '../config/env.js';
 const LIST_POPULATE = [
   { path: 'project', select: 'name' },
   { path: 'reporter', select: 'name avatarColor' },
-  { path: 'assignee', select: 'name email avatarColor' },
+  { path: 'assignee', select: 'name email avatarColor preferences' },
 ];
 const DETAIL_POPULATE = [...LIST_POPULATE, { path: 'timeline.user', select: 'name avatarColor' }];
 
@@ -49,6 +49,24 @@ async function loadBug(id, userId) {
 const emit = (type, bug, actor, extra = {}) =>
   publish(bug.workspace, type, { bug: brief(bug), actor: { _id: actor._id, name: actor.name }, at: new Date().toISOString(), ...extra });
 
+function sendBugAssignmentEmail(bug, assigner) {
+  if (
+    !bug.assignee?.email ||
+    String(bug.assignee._id) === String(assigner._id) ||
+    bug.assignee.preferences?.notifications?.assignments === false
+  ) return;
+  sendEmailBestEffort('bug assignment', sendBugNotificationEmail({
+    to: bug.assignee.email,
+    bugNumber: bug.number,
+    bugTitle: bug.title,
+    bugDescription: bug.description,
+    projectName: bug.project?.name || 'Project',
+    severity: bug.severity,
+    reporterName: assigner.name,
+    bugUrl: new URL(`/bugs?bug=${bug._id}`, env.clientUrls[0]).href,
+  }));
+}
+
 export const createBug = asyncHandler(async (req, res) => {
   const { project: projectId, ...fields } = req.valid.body;
   const { project, workspace } = await getProjectAccess(projectId, req.user._id);
@@ -70,7 +88,11 @@ export const createBug = asyncHandler(async (req, res) => {
   if (project.owner?.email && String(project.owner._id) !== String(req.user._id)) {
     recipients.set(String(project.owner._id), project.owner.email);
   }
-  if (bug.assignee?.email && String(bug.assignee._id) !== String(req.user._id)) {
+  if (
+    bug.assignee?.email &&
+    String(bug.assignee._id) !== String(req.user._id) &&
+    bug.assignee.preferences?.notifications?.assignments !== false
+  ) {
     recipients.set(String(bug.assignee._id), bug.assignee.email);
   }
   const bugUrl = new URL(`/bugs?bug=${bug._id}`, env.clientUrls[0]).href;
@@ -177,6 +199,9 @@ export const assignBug = asyncHandler(async (req, res) => {
     workspace: bug.workspace, user: req.user._id, entityType: 'bug', project: bug.project?._id,
     action: assignee ? `assigned bug ${label(bug)} to ${name}` : `unassigned bug ${label(bug)}`,
   });
+  if (assignee && bug.assignee?.email && String(bug.assignee._id) !== String(req.user._id)) {
+    sendBugAssignmentEmail(bug, req.user);
+  }
   emit('bug.assigned', bug, req.user, { previousAssignee: before, note });
   res.json({ success: true, data: bug });
 });

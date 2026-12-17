@@ -103,7 +103,13 @@ Taskora
 }
 
 async function sendNotificationEmail({ to, subject, template }) {
-  if (!passwordResetEmailConfigured()) return false;
+  if (!passwordResetEmailConfigured()) {
+    console.error('Taskora email delivery skipped: BREVO_API_KEY or SMTP_FROM is not configured.', {
+      brevoApiKeyConfigured: Boolean(env.brevoApiKey),
+      senderConfigured: Boolean(env.emailFrom),
+    });
+    return false;
+  }
   const { textContent, htmlContent } = template;
   const secrets = [env.brevoApiKey, env.emailFrom, to];
   try {
@@ -175,6 +181,23 @@ export async function sendProjectInvitationEmail({ to, inviterName, projectName,
       ctaLabel: registerUrl ? 'Create Account & Accept' : 'View Project',
       ctaUrl,
       footerNote: 'This invitation expires in 7 days. It can only be accepted by the invited email address.',
+    }),
+  });
+}
+
+export async function sendWorkspaceMemberEmail({ to, inviterName, workspaceName, role, workspaceUrl }) {
+  return sendNotificationEmail({
+    to,
+    subject: `You were added to ${workspaceName} on Taskora`,
+    template: notificationTemplate({
+      eyebrow: 'Workspace membership',
+      title: `Welcome to ${workspaceName}`,
+      greeting: 'Hello,',
+      paragraphs: [`${inviterName} added you to the "${workspaceName}" workspace in Taskora.`],
+      details: [['Workspace role', role === 'admin' ? 'Admin' : 'Member']],
+      ctaLabel: 'Open Workspace',
+      ctaUrl: workspaceUrl,
+      footerNote: 'You can now access the projects and work assigned to you in this workspace.',
     }),
   });
 }

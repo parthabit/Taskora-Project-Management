@@ -85,6 +85,29 @@ test('bug notification includes bug details and view link', async () => {
   assert.match(payload.textContent, /bugs\?bug=abc/);
 });
 
+test('workspace membership email identifies the workspace and role', async () => {
+  let payload;
+  const restore = mockFetch(async (_url, options) => {
+    payload = JSON.parse(options.body);
+    return new Response('{}', { status: 201 });
+  });
+  try {
+    await email.sendWorkspaceMemberEmail({
+      to: 'member@example.com',
+      inviterName: 'Alice',
+      workspaceName: 'Northwind Studio',
+      role: 'member',
+      workspaceUrl: 'https://taskora.example.com/',
+    });
+  } finally {
+    restore();
+  }
+  assert.match(payload.subject, /Northwind Studio/);
+  assert.match(payload.htmlContent, /Alice/);
+  assert.match(payload.htmlContent, /Northwind Studio/);
+  assert.match(payload.htmlContent, /Open Workspace/);
+});
+
 test('task assignment includes project, priority, due date and CTA', async () => {
   let payload;
   const restore = mockFetch(async (_url, options) => {

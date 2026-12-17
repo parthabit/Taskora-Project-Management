@@ -6,6 +6,7 @@ async function start() {
   console.log('Brevo API email configuration presence:', {
     BREVO_API_KEY: Boolean(env.brevoApiKey),
     SMTP_FROM: Boolean(env.emailFrom),
+    CLIENT_URL: Boolean(env.clientUrls[0]),
   });
   await connectDB();
   const server = app.listen(env.port, () => {

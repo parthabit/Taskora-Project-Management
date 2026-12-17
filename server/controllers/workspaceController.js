@@ -7,6 +7,8 @@ import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { getWorkspaceAccess, isManager } from '../services/access.js';
 import { logActivity } from '../services/activity.js';
+import { sendWorkspaceMemberEmail, sendEmailBestEffort } from '../services/email.js';
+import { env } from '../config/env.js';
 
 const MEMBER_FIELDS = 'name email avatarColor profile.jobTitle';
 
@@ -68,6 +70,16 @@ export const addMember = asyncHandler(async (req, res) => {
   await workspace.save();
   subscribeUser(user._id, workspace._id);
   await logActivity({ workspace: workspace._id, user: req.user._id, action: `added ${user.name} to the workspace`, entityType: 'member' });
+  sendEmailBestEffort(
+    'workspace membership',
+    sendWorkspaceMemberEmail({
+      to: user.email,
+      inviterName: req.user.name,
+      workspaceName: workspace.name,
+      role: newRole,
+      workspaceUrl: new URL('/', env.clientUrls[0]).href,
+    })
+  );
   res.status(201).json({ success: true, data: await present(workspace, role) });
 });
 

@@ -9,7 +9,7 @@ import { env } from '../config/env.js';
 
 const POPULATE = [
   { path: 'project', select: 'name status' },
-  { path: 'assignee', select: 'name email avatarColor' },
+  { path: 'assignee', select: 'name email avatarColor preferences' },
   { path: 'creator', select: 'name avatarColor' },
 ];
 
@@ -41,7 +41,11 @@ export const createTask = asyncHandler(async (req, res) => {
     task: task._id,
   });
   await task.populate(POPULATE);
-  if (task.assignee?._id && task.assignee._id.toString() !== req.user._id.toString()) {
+  if (
+    task.assignee?._id &&
+    task.assignee._id.toString() !== req.user._id.toString() &&
+    task.assignee.preferences?.notifications?.assignments !== false
+  ) {
     sendEmailBestEffort('task assignment', sendTaskAssignmentEmail({
       to: task.assignee.email,
       taskTitle: task.title,
@@ -113,7 +117,13 @@ export const updateTask = asyncHandler(async (req, res) => {
   await task.save();
   await task.populate(POPULATE);
   const nextAssignee = task.assignee ? String(task.assignee._id) : null;
-  if (changes.assignee !== undefined && nextAssignee !== prevAssignee && task.assignee && nextAssignee !== String(req.user._id)) {
+  if (
+    changes.assignee !== undefined &&
+    nextAssignee !== prevAssignee &&
+    task.assignee &&
+    nextAssignee !== String(req.user._id) &&
+    task.assignee.preferences?.notifications?.assignments !== false
+  ) {
     sendEmailBestEffort('task reassignment', sendTaskAssignmentEmail({
       to: task.assignee.email,
       taskTitle: task.title,
