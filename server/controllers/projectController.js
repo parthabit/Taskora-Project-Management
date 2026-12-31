@@ -13,7 +13,7 @@ import { logActivity } from '../services/activity.js';
 import { withProgress, getProjectProgress } from '../services/progress.js';
 import { env } from '../config/env.js';
 import { subscribeUser } from '../services/realtime.js';
-import { sendProjectInvitationEmail, sendEmailBestEffort } from '../services/email.js';
+import { sendProjectInvitationAcceptedEmail, sendProjectInvitationEmail, sendEmailBestEffort } from '../services/email.js';
 
 const OWNER_FIELDS = 'name email avatarColor';
 
@@ -190,6 +190,12 @@ export const acceptProjectInvitation = asyncHandler(async (req, res) => {
   if (!project) throw new ApiError(404, 'This project no longer exists.');
   const workspace = await Workspace.findById(invitation.workspace);
   if (!workspace) throw new ApiError(404, 'This workspace no longer exists.');
+  const owner = String(project.owner) === String(req.user._id)
+    ? null
+    : await User.findById(project.owner).select('email');
+  if (String(project.owner) !== String(req.user._id) && !owner) {
+    throw new ApiError(404, 'Project owner not found.');
+  }
 
   const existingMember = workspace.members.find((m) => String(m.user) === String(req.user._id));
   if (!existingMember) {
@@ -204,6 +210,20 @@ export const acceptProjectInvitation = asyncHandler(async (req, res) => {
   invitation.acceptedAt = new Date();
   invitation.invitedUser = req.user._id;
   await invitation.save();
+
+  if (owner) {
+    const projectUrl = new URL(`/projects/${project._id}`, env.clientUrls[0]).href;
+    sendEmailBestEffort(
+      'project invitation accepted',
+      sendProjectInvitationAcceptedEmail({
+        to: owner.email,
+        inviteeName: req.user.name,
+        inviteeEmail: req.user.email,
+        projectName: project.name,
+        projectUrl,
+      })
+    );
+  }
 
   res.json({ success: true, data: { projectId: String(project._id) } });
 });

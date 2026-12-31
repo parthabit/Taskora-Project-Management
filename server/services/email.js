@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -102,7 +103,7 @@ Taskora
   return { textContent, htmlContent };
 }
 
-async function sendNotificationEmail({ to, subject, template }) {
+async function sendNotificationEmail({ to, subject, template, attachments = [] }) {
   if (!passwordResetEmailConfigured()) {
     console.error('Taskora email delivery skipped: BREVO_API_KEY or SMTP_FROM is not configured.', {
       brevoApiKeyConfigured: Boolean(env.brevoApiKey),
@@ -117,7 +118,14 @@ async function sendNotificationEmail({ to, subject, template }) {
       method: 'POST',
       redirect: 'error',
       headers: { accept: 'application/json', 'api-key': env.brevoApiKey, 'content-type': 'application/json' },
-      body: JSON.stringify({ sender: { name: 'Taskora', email: env.emailFrom }, to: [{ email: to }], subject, htmlContent, textContent }),
+      body: JSON.stringify({
+        sender: { name: 'Taskora', email: env.emailFrom },
+        to: [{ email: to }],
+        subject,
+        htmlContent,
+        textContent,
+        ...(attachments.length ? { attachment: attachments } : {}),
+      }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -152,6 +160,7 @@ export function sendEmailBestEffort(label, promise) {
 
 export async function sendWelcomeEmail({ to, name }) {
   const safeName = String(name || '').trim();
+  const handbook = await readFile(new URL('../assets/Taskora_New_User_Handbook.pdf', import.meta.url));
   return sendNotificationEmail({
     to,
     subject: 'Welcome to Taskora',
@@ -163,6 +172,10 @@ export async function sendWelcomeEmail({ to, name }) {
       ctaLabel: 'Open Taskora',
       ctaUrl: appUrl('/'),
     }),
+    attachments: [{
+      name: 'Taskora_New_User_Handbook.pdf',
+      content: handbook.toString('base64'),
+    }],
   });
 }
 
@@ -181,6 +194,22 @@ export async function sendProjectInvitationEmail({ to, inviterName, projectName,
       ctaLabel: registerUrl ? 'Create Account & Accept' : 'View Project',
       ctaUrl,
       footerNote: 'This invitation expires in 7 days. It can only be accepted by the invited email address.',
+    }),
+  });
+}
+
+export async function sendProjectInvitationAcceptedEmail({ to, inviteeName, inviteeEmail, projectName, projectUrl }) {
+  return sendNotificationEmail({
+    to,
+    subject: `${inviteeName} joined ${projectName} on Taskora`,
+    template: notificationTemplate({
+      eyebrow: 'Project invitation accepted',
+      title: `${inviteeName} joined ${projectName}`,
+      greeting: 'Hello,',
+      paragraphs: [`${inviteeName} (${inviteeEmail}) accepted your invitation and joined the project.`],
+      details: [['Project', projectName], ['New member', inviteeName], ['Email', inviteeEmail]],
+      ctaLabel: 'View Project',
+      ctaUrl: projectUrl,
     }),
   });
 }

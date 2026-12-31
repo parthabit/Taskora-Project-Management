@@ -31,6 +31,9 @@ test('welcome email includes branding, CTA and plain-text fallback', async () =>
   assert.match(payload.htmlContent, /Open Taskora/);
   assert.match(payload.htmlContent, /taskora\.example\.com/);
   assert.match(payload.textContent, /Welcome to Taskora/);
+  assert.equal(payload.attachment.length, 1);
+  assert.equal(payload.attachment[0].name, 'Taskora_New_User_Handbook.pdf');
+  assert.equal(Buffer.from(payload.attachment[0].content, 'base64').subarray(0, 5).toString(), '%PDF-');
 });
 
 test('project invitation includes project, role and expiry notice', async () => {
@@ -58,6 +61,32 @@ test('project invitation includes project, role and expiry notice', async () => 
   assert.match(payload.textContent, /Project: Website Relaunch/);
   assert.match(payload.textContent, /You have been invited to join the project: Website Relaunch/);
   assert.match(payload.textContent, /expires in 7 days/);
+});
+
+test('project invitation acceptance notifies the project owner', async () => {
+  let payload;
+  const restore = mockFetch(async (_url, options) => {
+    payload = JSON.parse(options.body);
+    return new Response('{}', { status: 201 });
+  });
+  try {
+    await email.sendProjectInvitationAcceptedEmail({
+      to: 'owner@example.com',
+      inviteeName: 'Bob Mehta',
+      inviteeEmail: 'bob@example.com',
+      projectName: 'Website Relaunch',
+      projectUrl: 'https://taskora.example.com/projects/123',
+    });
+  } finally {
+    restore();
+  }
+  assert.equal(payload.to[0].email, 'owner@example.com');
+  assert.equal(payload.subject, 'Bob Mehta joined Website Relaunch on Taskora');
+  assert.match(payload.htmlContent, /Bob Mehta/);
+  assert.match(payload.htmlContent, /bob@example\.com/);
+  assert.match(payload.htmlContent, /Website Relaunch/);
+  assert.match(payload.htmlContent, /https:\/\/taskora\.example\.com\/projects\/123/);
+  assert.match(payload.textContent, /accepted your invitation and joined the project/);
 });
 
 test('bug notification includes bug details and view link', async () => {
