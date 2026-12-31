@@ -27,7 +27,7 @@ export default function Board() {
 
   return (
     <>
-      <div className="page-head"><div><h1>Board</h1><p>Drag cards between columns, or use the menu on each card.</p></div></div>
+      <div className="page-head"><div><h1>Board</h1><p>Move cards by dragging or using each card’s menu. Swipe horizontally to browse columns on mobile.</p></div></div>
       <div className="filters">
         <div className="search grow" style={{ minWidth: 200 }}>
           <Search size={16} />

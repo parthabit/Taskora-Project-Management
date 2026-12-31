@@ -265,3 +265,51 @@ button.list-main:hover > span:first-child { color: var(--accent); }
 .thread { min-width: 0; overflow: hidden; }
 .thread-text .row-between { min-width: 0; }
 .thread-text .row-between > .truncate { flex: 1; min-width: 0; }
+
+@media (max-width: 600px) {
+  .grid-stats { gap: 10px; }
+  .stat { min-width: 0; gap: 9px; padding: 12px !important; }
+  .stat-icon { width: 32px; height: 32px; border-radius: 9px; }
+  .stat-value { font-size: 1.45rem; }
+  .stat-label { font-size: 0.74rem; line-height: 1.25; }
+  .grid-2, .grid-3, .grid-detail, .grid-cards { gap: 12px; }
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .filters > .search { grid-column: 1 / -1; min-width: 0 !important; }
+  .filters .select { width: 100%; min-width: 0; }
+  .filters > .toggle-chip, .filters > .btn { justify-self: start; }
+  .project-card { padding: 16px; }
+  .kanban {
+    grid-template-columns: repeat(4, minmax(0, 86vw));
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    gap: 10px;
+    margin-right: -12px;
+    padding: 0 12px 12px 0;
+  }
+  .k-col { scroll-snap-align: start; }
+  .cal-title { min-width: 0; flex: 1; font-size: 0.95rem; }
+  .cal-cell { min-height: 62px; align-items: center; gap: 3px; padding: 4px 1px; }
+  .cal-num { width: 22px; height: 22px; font-size: 0.76rem; }
+  .cal-head div { text-align: center; }
+  .cal-task { width: 5px; height: 5px; min-height: 5px; flex: none; padding: 0; border: 0; border-radius: 50%; font-size: 0; pointer-events: none; }
+  .cal-more { padding: 0; font-size: 0.58rem; line-height: 1; }
+  .chat { height: calc(100dvh - 150px); min-height: 0; }
+  .chat-list-head { padding: 14px 12px 10px; }
+  .thread-items { padding: 6px; }
+  .chat-head { padding: 10px 12px; }
+  .chat-scroll { padding: 12px 10px 6px; }
+  .typing { padding-inline: 14px; }
+  .composer { gap: 8px; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
+  .msg-col { max-width: 88%; }
+  .seg { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .seg button { flex: none; }
+}
+
+@media (max-width: 360px) {
+  .content { padding-inline: 10px; }
+  .grid-stats { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr; }
+  .filters > .search { grid-column: auto; }
+  .kanban { margin-right: -10px; grid-template-columns: repeat(4, minmax(0, 90vw)); }
+  .page-head > .btn { width: 100%; }
+}

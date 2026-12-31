@@ -115,6 +115,27 @@ export default function AppShell() {
         </header>
         <main className="content">{loading ? <PageLoader /> : <Outlet />}</main>
       </div>
+      <nav className="mobile-nav" aria-label="Quick navigation">
+        <NavLink to="/" end aria-label="Dashboard">
+          <LayoutDashboard size={20} /><span>Home</span>
+        </NavLink>
+        <NavLink to="/projects" aria-label="Projects">
+          <FolderKanban size={20} /><span>Projects</span>
+        </NavLink>
+        <NavLink to="/tasks" aria-label="Tasks">
+          <ListChecks size={20} /><span>Tasks</span>
+        </NavLink>
+        <NavLink to="/messages" aria-label={chatUnread > 0 ? `Messages, ${chatUnread} unread` : 'Messages'}>
+          <span className="mobile-nav-icon">
+            <MessageSquare size={20} />
+            {chatUnread > 0 && <b>{chatUnread > 99 ? '99+' : chatUnread}</b>}
+          </span>
+          <span>Chat</span>
+        </NavLink>
+        <button type="button" onClick={() => setDrawer(true)} aria-label="Open more navigation">
+          <Menu size={20} /><span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }
