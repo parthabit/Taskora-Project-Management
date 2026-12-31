@@ -61,7 +61,7 @@ ${ctaLabel}: ${ctaUrl}
 ${footerNote ? `\n${footerNote}` : ''}
 
 Taskora
-© 2026 Taskora. All rights reserved.`;
+© 2027 Taskora. All rights reserved.`;
 
   const htmlContent = `<!doctype html>
 <html lang="en">
@@ -92,7 +92,7 @@ Taskora
         <tr><td align="center" style="padding:20px 24px 28px;border-top:1px solid #ECEEF4;background-color:#FFFFFF;">
           <p style="margin:0 0 5px;color:#171D43;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;">Taskora</p>
           <p style="margin:0 0 10px;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:13px;">Plan Smarter. Work Better. Achieve More.</p>
-          <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:12px;">&copy; 2026 Taskora. All rights reserved.</p>
+          <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:12px;">&copy; 2027 Taskora. All rights reserved.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -279,7 +279,7 @@ ${resetUrl}
 Taskora
 Plan Smarter. Work Better. Achieve More.
 
-© 2026 Taskora. All rights reserved.`;
+© 2027 Taskora. All rights reserved.`;
   const htmlContent = `<!doctype html>
 <html lang="en">
 <head>
@@ -346,7 +346,7 @@ Plan Smarter. Work Better. Achieve More.
             <td align="center" bgcolor="#FFFFFF" style="padding:20px 24px 28px;border-top:1px solid #ECEEF4;background-color:#FFFFFF;">
               <p style="margin:0 0 5px;color:#171D43;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;line-height:21px;">Taskora</p>
               <p style="margin:0 0 10px;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;">Plan Smarter. Work Better. Achieve More.</p>
-              <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;">&copy; 2026 Taskora. All rights reserved.</p>
+              <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;">&copy; 2027 Taskora. All rights reserved.</p>
             </td>
           </tr>
         </table>
@@ -442,7 +442,7 @@ export async function sendLegacyWelcomeEmail({ to, name = '' }) {
         <tr><td align="center" bgcolor="#FFFFFF" style="padding:20px 24px 28px;border-top:1px solid #ECEEF4;">
           <p style="margin:0 0 5px;color:#171D43;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;">Taskora</p>
           <p style="margin:0 0 10px;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:13px;">Plan Smarter. Work Better. Achieve More.</p>
-          <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:12px;">&copy; 2026 Taskora. All rights reserved.</p>
+          <p style="margin:0;color:#737B90;font-family:Arial,Helvetica,sans-serif;font-size:12px;">&copy; 2027 Taskora. All rights reserved.</p>
         </td></tr>
       </table>
     </td></tr>
