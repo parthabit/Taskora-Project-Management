@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '../services/index.js';
 import { setCsrfToken, setUnauthorizedHandler } from '../services/api.js';
+import { StartupLoader } from '../components/UiverseLoader.jsx';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -11,11 +12,14 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let alive = true;
-    authService
-      .me()
-      .then((d) => alive && setUser(d.user))
-      .catch(() => alive && setUser(null))
-      .finally(() => alive && setLoading(false));
+    const minimumDisplay = new Promise((resolve) => setTimeout(resolve, 3000));
+    Promise.all([
+      authService
+        .me()
+        .then((d) => alive && setUser(d.user))
+        .catch(() => alive && setUser(null)),
+      minimumDisplay,
+    ]).finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, []);
 
@@ -31,5 +35,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(() => ({ user, loading, login, register, logout, setUser }), [user, loading, login, register, logout]);
+  if (loading) return <StartupLoader />;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
