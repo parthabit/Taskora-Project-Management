@@ -1,6 +1,6 @@
 # Taskora
 
-**Plan smarter. Work better. Achieve more.** 
+**Plan smarter. Work better. Achieve more.**  
 
 Taskora is a full-stack project management application for planning projects, coordinating tasks, reporting bugs, and communicating with teammates.
 
