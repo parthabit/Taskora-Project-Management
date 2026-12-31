@@ -113,6 +113,9 @@ Taskora is a full-stack project management application for planning projects, co
 
 ## Architecture
 
+For a complete visual system and request-lifecycle diagram, see
+[Taskora System Architecture](Diagram/taskora-system-architecture.md).
+
 ```text
 client/
   public/                 Static assets and hosting rewrite rules
