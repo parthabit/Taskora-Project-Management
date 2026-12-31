@@ -25,7 +25,7 @@ export default function ProjectDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { members } = useWorkspace();
+  const { members, setCurrentId, refresh: refreshWorkspace } = useWorkspace();
   const { user } = useAuth();
   const { openTask } = useTaskEditor();
   const [params, setParams] = useSearchParams();
@@ -52,19 +52,31 @@ export default function ProjectDetail() {
   const move = useMoveTask(taskList, setTaskList, () => { project.reload({ silent: true }); activity.reload({ silent: true }); });
 
   useEffect(() => {
+    const workspaceId = params.get('workspace');
+    if (!workspaceId) return;
+    setCurrentId(workspaceId);
+    refreshWorkspace();
+    const next = new URLSearchParams(params);
+    next.delete('workspace');
+    setParams(next, { replace: true });
+  }, [params, refreshWorkspace, setCurrentId, setParams]);
+
+  useEffect(() => {
     const token = params.get('invitation');
     if (!token || acceptedInvitation.current) return;
     acceptedInvitation.current = true;
     projectService.acceptInvitation(token)
-      .then(() => {
+      .then((accepted) => {
         toast.success('Project invitation accepted.');
+        setCurrentId(accepted.workspaceId);
+        refreshWorkspace();
         const next = new URLSearchParams(params);
         next.delete('invitation');
         setParams(next, { replace: true });
         reloadAll();
       })
       .catch((err) => toast.error(getErrorMessage(err)));
-  }, [params, reloadAll, setParams, toast]);
+  }, [params, refreshWorkspace, reloadAll, setCurrentId, setParams, toast]);
 
   const filtered = useMemo(() => {
     const today = todayStr();

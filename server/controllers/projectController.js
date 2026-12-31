@@ -225,7 +225,13 @@ export const acceptProjectInvitation = asyncHandler(async (req, res) => {
     );
   }
 
-  res.json({ success: true, data: { projectId: String(project._id) } });
+  res.json({
+    success: true,
+    data: {
+      projectId: String(project._id),
+      workspaceId: String(workspace._id),
+    },
+  });
 });
 
 export const deleteProject = asyncHandler(async (req, res) => {

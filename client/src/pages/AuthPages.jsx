@@ -131,7 +131,7 @@ export function RegisterPage() {
       if (invitationToken) {
         try {
           const accepted = await projectService.acceptInvitation(invitationToken);
-          navigate(`/projects/${accepted.projectId}`, { replace: true });
+          navigate(`/projects/${accepted.projectId}?workspace=${accepted.workspaceId}`, { replace: true });
         } catch {
           navigate(invitedProject ? `/projects/${invitedProject}` : '/', { replace: true });
         }
