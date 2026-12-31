@@ -23,7 +23,7 @@ export function StartupLoader() {
           <span style={{ '--i': index }} key={`${letter}-${index}`}>{letter}</span>
         ))}
       </div>
-      <div className={styles.tagline}>Project Management, Simplified</div>
+      <div className={styles.tagline}>Plan smarter. Work better. Achieve more.</div>
     </div>
   );
 }
